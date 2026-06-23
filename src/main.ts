@@ -24,11 +24,21 @@ async function bootstrap() {
 
   // CORS
   app.enableCors({
-    origin: [
-      'http://localhost:5173',
-      'http://localhost:3000',
-      process.env.CORS_ORIGIN,
-    ].filter((o): o is string => typeof o === 'string' && o.length > 0),
+    origin: (origin, callback) => {
+      const allowed = [
+        'http://localhost:5173',
+        'http://localhost:3000',
+        process.env.CORS_ORIGIN,
+        process.env.CORS_ORIGIN?.replace(/\/$/, ''),
+        process.env.CORS_ORIGIN + '/',
+      ].filter((o): o is string => typeof o === 'string' && o.length > 0);
+
+      if (!origin || allowed.some((o) => origin.startsWith(o.replace(/\/$/, '')))) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS blocked: ${origin}`));
+      }
+    },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true,
   });
